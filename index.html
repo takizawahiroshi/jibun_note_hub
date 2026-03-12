@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>自分ノート</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            /* Design Tokens - Colors */
+            --color-background: #F7F8FA;
+            --color-surface: #FFFFFF;
+            --color-surface-subtle: #F1F3F6;
+            --color-border: #E2E6ED;
+            --color-text-primary: #0F172A;
+            --color-text-secondary: #475569;
+            --color-text-tertiary: #94A3B8;
+            --color-accent: #2563EB;
+            --color-accent-subtle: #DBEAFE;
+            --color-danger: #DC2626;
+            
+            /* Ink Colors */
+            --color-ink-black: #111827;
+            --color-ink-red: #DC2626;
+            --color-ink-blue: #2563EB;
+            --color-highlighter-yellow: #FDE047;
+            --color-highlighter-pink: #FDA4AF;
+            
+            /* Spacing */
+            --spacing-xs: 4px;
+            --spacing-s: 8px;
+            --spacing-m: 12px;
+            --spacing-l: 16px;
+            --spacing-xl: 24px;
+            --spacing-xxl: 32px;
+            
+            /* Radius */
+            --radius-s: 8px;
+            --radius-m: 12px;
+            --radius-l: 16px;
+            
+            /* Heights */
+            --height-topbar: 52px;
+            --height-toolbar: 56px;
+            
+            /* Typography */
+            --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans JP", sans-serif;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--color-background);
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            touch-action: none;
+        }
+
+        /* Top Bar */
+        .top-bar {
+            height: var(--height-topbar);
+            background: var(--color-surface);
+            border-bottom: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--spacing-l);
+            flex-shrink: 0;
+        }
+
+        .date-range {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+
+        .top-bar-actions {
+            display: flex;
+            gap: var(--spacing-s);
+            align-items: center;
+        }
+
+        .btn {
+            padding: var(--spacing-s) var(--spacing-m);
+            border: none;
+            border-radius: var(--radius-s);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: var(--color-accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #1d4ed8;
+        }
+
+        .btn-secondary {
+            background: var(--color-surface-subtle);
+            color: var(--color-text-primary);
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .icon-btn {
+            width: 36px;
+            height: 36px;
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            border-radius: var(--radius-s);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--color-text-secondary);
+        }
+
+        .icon-btn:hover {
+            background: var(--color-surface-subtle);
+        }
+
+        /* Canvas Container */
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+            background: var(--color-surface);
+        }
+
+        #canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            cursor: crosshair;
+        }
+
+        /* Bottom Toolbar */
+        .bottom-toolbar {
+            height: var(--height-toolbar);
+            background: var(--color-surface);
+            border-top: 1px solid var(--color-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--spacing-l);
+            flex-shrink: 0;
+        }
+
+        .tool-group {
+            display: flex;
+            gap: var(--spacing-s);
+            align-items: center;
+        }
+
+        .tool-btn {
+            padding: var(--spacing-s) var(--spacing-m);
+            border: 1px solid var(--color-border);
+            background: var(--color-surface);
+            border-radius: var(--radius-s);
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.2s;
+            min-width: 60px;
+        }
+
+        .tool-btn.active {
+            background: var(--color-accent-subtle);
+            border-color: var(--color-accent);
+            color: var(--color-accent);
+            font-weight: 600;
+        }
+
+        .tool-btn:hover:not(.active) {
+            background: var(--color-surface-subtle);
+        }
+
+        .color-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid var(--color-border);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .color-btn.active {
+            border-color: var(--color-accent);
+            border-width: 3px;
+        }
+
+        .color-black { background: var(--color-ink-black); }
+        .color-red { background: var(--color-ink-red); }
+        .color-blue { background: var(--color-ink-blue); }
+        .color-yellow { background: var(--color-highlighter-yellow); }
+        .color-pink { background: var(--color-highlighter-pink); }
+
+        /* Settings Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--color-surface);
+            border-radius: var(--radius-l);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+            padding: var(--spacing-xl);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-xl);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+        }
+
+        .template-list {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-m);
+        }
+
+        .template-card {
+            padding: var(--spacing-l);
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-m);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .template-card:hover {
+            background: var(--color-surface-subtle);
+        }
+
+        .template-card.selected {
+            background: var(--color-accent-subtle);
+            border-color: var(--color-accent);
+            border-width: 2px;
+        }
+
+        .template-name {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--color-text-primary);
+            margin-bottom: var(--spacing-xs);
+        }
+
+        .template-desc {
+            font-size: 12px;
+            color: var(--color-text-secondary);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .top-bar {
+                padding: 0 var(--spacing-m);
+            }
+
+            .bottom-toolbar {
+                padding: 0 var(--spacing-m);
+                flex-wrap: wrap;
+                height: auto;
+                min-height: var(--height-toolbar);
+            }
+
+            .tool-group {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Top Bar -->
+    <div class="top-bar">
+        <div class="date-range" id="dateRange">2026年1月20日 - 1月26日</div>
+        <div class="top-bar-actions">
+            <button class="btn btn-primary" onclick="goToToday()">今日</button>
+            <button class="icon-btn" onclick="openSettings()" title="設定">⚙️</button>
+        </div>
+    </div>
+
+    <!-- Canvas Container -->
+    <div class="canvas-container">
+        <canvas id="canvas"></canvas>
+    </div>
+
+    <!-- Bottom Toolbar -->
+    <div class="bottom-toolbar">
+        <div class="tool-group">
+            <!-- Tool Type -->
+            <button class="tool-btn active" data-tool="pen" onclick="selectTool('pen')">ペン</button>
+            <button class="tool-btn" data-tool="highlighter" onclick="selectTool('highlighter')">蛍光</button>
+            
+            <!-- Divider -->
+            <div style="width: 1px; height: 24px; background: var(--color-border);"></div>
+            
+            <!-- Pen Colors (shown when pen is active) -->
+            <div id="penColors" class="tool-group">
+                <button class="color-btn color-black active" onclick="selectColor('black')"></button>
+                <button class="color-btn color-red" onclick="selectColor('red')"></button>
+                <button class="color-btn color-blue" onclick="selectColor('blue')"></button>
+            </div>
+            
+            <!-- Highlighter Colors (hidden by default) -->
+            <div id="highlighterColors" class="tool-group" style="display: none;">
+                <button class="color-btn color-yellow active" onclick="selectColor('yellow')"></button>
+                <button class="color-btn color-pink" onclick="selectColor('pink')"></button>
+            </div>
+            
+            <!-- Width -->
+            <button class="tool-btn" data-width="thin" onclick="selectWidth('thin')">細</button>
+            <button class="tool-btn active" data-width="normal" onclick="selectWidth('normal')">中</button>
+            <button class="tool-btn" data-width="thick" onclick="selectWidth('thick')">太</button>
+        </div>
+
+        <div class="tool-group">
+            <button class="btn btn-secondary" onclick="undo()">↶ 戻る</button>
+            <button class="btn btn-secondary" onclick="redo()">↷ 進む</button>
+            <button class="icon-btn" onclick="prevWeek()" title="前の週">◀</button>
+            <button class="icon-btn" onclick="nextWeek()" title="次の週">▶</button>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">テンプレート設定</div>
+                <button class="icon-btn" onclick="closeSettings()">✕</button>
+            </div>
+            <div class="template-list" id="templateList">
+                <!-- Templates will be populated by JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Constants
+        const TEMPLATES = [
+            { id: 'weekly-left', name: '週間レフト', desc: '左に時間軸、右にメモ欄' },
+            { id: 'weekly-vertical', name: '週間バーチカル', desc: '縦軸に時間、横軸に曜日' },
+            { id: 'weekly-memo', name: '週間メモ', desc: '時間軸なし、自由記入' },
+            { id: 'weekly-block', name: '週間ブロック', desc: 'ブロック形式の週間' },
+            { id: 'weekly-grid', name: '週間方眼メモ', desc: '方眼紙スタイル' },
+            { id: 'two-week', name: '見開き2週間', desc: '2週間を見開きで表示' },
+            { id: 'monthly-block', name: 'マンスリーブロック', desc: 'ブロック形式の月間' },
+            { id: 'monthly-horizontal', name: 'マンスリーホリゾンタル', desc: '横長の月間カレンダー' },
+            { id: 'two-month', name: '見開き2か月', desc: '2か月を見開きで表示' }
+        ];
+
+        const PEN_WIDTHS = { thin: 1, normal: 2, thick: 4 };
+        const HIGHLIGHTER_WIDTHS = { thin: 10, normal: 20, thick: 30 };
+
+        // State
+        let state = {
+            canvas: null,
+            ctx: null,
+            isDrawing: false,
+            currentStroke: [],
+            strokes: [],
+            redoStack: [],
+            tool: 'pen',
+            color: 'black',
+            width: 'normal',
+            template: 'weekly-left',
+            weekOffset: 0
+        };
+
+        // Initialize
+        window.onload = function() {
+            initCanvas();
+            loadState();
+            renderTemplate();
+            populateTemplates();
+            updateDateRange();
+        };
+
+        function initCanvas() {
+            state.canvas = document.getElementById('canvas');
+            state.ctx = state.canvas.getContext('2d');
+            
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Mouse events
+            state.canvas.addEventListener('mousedown', startDrawing);
+            state.canvas.addEventListener('mousemove', draw);
+            state.canvas.addEventListener('mouseup', stopDrawing);
+            state.canvas.addEventListener('mouseleave', stopDrawing);
+            
+            // Touch events
+            state.canvas.addEventListener('touchstart', handleTouch);
+            state.canvas.addEventListener('touchmove', handleTouch);
+            state.canvas.addEventListener('touchend', stopDrawing);
+        }
+
+        function resizeCanvas() {
+            const container = state.canvas.parentElement;
+            state.canvas.width = container.clientWidth;
+            state.canvas.height = container.clientHeight;
+            renderTemplate();
+            redrawStrokes();
+        }
+
+        function startDrawing(e) {
+            state.isDrawing = true;
+            state.currentStroke = [];
+            const pos = getMousePos(e);
+            state.currentStroke.push(pos);
+        }
+
+        function draw(e) {
+            if (!state.isDrawing) return;
+            
+            e.preventDefault();
+            const pos = getMousePos(e);
+            state.currentStroke.push(pos);
+            
+            // Draw current stroke
+            const ctx = state.ctx;
+            const isHighlighter = state.tool === 'highlighter';
+            const widths = isHighlighter ? HIGHLIGHTER_WIDTHS : PEN_WIDTHS;
+            
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.lineWidth = widths[state.width];
+            ctx.strokeStyle = getColor();
+            ctx.globalAlpha = isHighlighter ? 0.4 : 1.0;
+            
+            if (state.currentStroke.length > 1) {
+                const prev = state.currentStroke[state.currentStroke.length - 2];
+                ctx.beginPath();
+                ctx.moveTo(prev.x, prev.y);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+            }
+            
+            ctx.globalAlpha = 1.0;
+        }
+
+        function stopDrawing() {
+            if (state.isDrawing && state.currentStroke.length > 0) {
+                // Save stroke
+                state.strokes.push({
+                    points: [...state.currentStroke],
+                    tool: state.tool,
+                    color: state.color,
+                    width: state.width
+                });
+                state.redoStack = [];
+                saveState();
+            }
+            state.isDrawing = false;
+            state.currentStroke = [];
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent(
+                e.type === 'touchstart' ? 'mousedown' : 'mousemove',
+                { clientX: touch.clientX, clientY: touch.clientY }
+            );
+            state.canvas.dispatchEvent(mouseEvent);
+        }
+
+        function getMousePos(e) {
+            const rect = state.canvas.getBoundingClientRect();
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function getColor() {
+            const colors = {
+                black: '#111827',
+                red: '#DC2626',
+                blue: '#2563EB',
+                yellow: '#FDE047',
+                pink: '#FDA4AF'
+            };
+            return colors[state.color];
+        }
+
+        function redrawStrokes() {
+            state.strokes.forEach(stroke => {
+                const ctx = state.ctx;
+                const isHighlighter = stroke.tool === 'highlighter';
+                const widths = isHighlighter ? HIGHLIGHTER_WIDTHS : PEN_WIDTHS;
+                
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.lineWidth = widths[stroke.width];
+                ctx.strokeStyle = (() => {
+                    const colors = {
+                        black: '#111827',
+                        red: '#DC2626',
+                        blue: '#2563EB',
+                        yellow: '#FDE047',
+                        pink: '#FDA4AF'
+                    };
+                    return colors[stroke.color];
+                })();
+                ctx.globalAlpha = isHighlighter ? 0.4 : 1.0;
+                
+                ctx.beginPath();
+                stroke.points.forEach((point, i) => {
+                    if (i === 0) {
+                        ctx.moveTo(point.x, point.y);
+                    } else {
+                        ctx.lineTo(point.x, point.y);
+                    }
+                });
+                ctx.stroke();
+                
+                ctx.globalAlpha = 1.0;
+            });
+        }
+
+        function renderTemplate() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            
+            // Clear canvas
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw template based on type
+            switch(state.template) {
+                case 'weekly-left':
+                    drawWeeklyLeft();
+                    break;
+                case 'weekly-vertical':
+                    drawWeeklyVertical();
+                    break;
+                case 'weekly-memo':
+                    drawWeeklyMemo();
+                    break;
+                case 'weekly-block':
+                    drawWeeklyBlock();
+                    break;
+                case 'weekly-grid':
+                    drawWeeklyGrid();
+                    break;
+                default:
+                    drawWeeklyLeft();
+            }
+        }
+
+        function drawWeeklyLeft() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            const leftWidth = canvas.width * 0.4;
+            
+            // Draw divider
+            ctx.strokeStyle = '#E2E6ED';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(leftWidth, 0);
+            ctx.lineTo(leftWidth, canvas.height);
+            ctx.stroke();
+            
+            // Draw time axis (6:00-24:00)
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '12px sans-serif';
+            const hourHeight = canvas.height / 18;
+            
+            for (let hour = 6; hour <= 24; hour++) {
+                const y = (hour - 6) * hourHeight;
+                ctx.fillText(`${hour}:00`, 10, y + 15);
+                
+                // Hour line
+                ctx.strokeStyle = '#E2E6ED';
+                ctx.beginPath();
+                ctx.moveTo(60, y);
+                ctx.lineTo(leftWidth, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawWeeklyVertical() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+            const dayWidth = canvas.width / 7;
+            const headerHeight = 50;
+            
+            // Draw headers
+            ctx.fillStyle = '#F1F3F6';
+            ctx.fillRect(0, 0, canvas.width, headerHeight);
+            
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '14px sans-serif';
+            weekdays.forEach((day, i) => {
+                const x = i * dayWidth + dayWidth / 2;
+                ctx.textAlign = 'center';
+                ctx.fillText(day, x, 30);
+            });
+            
+            // Draw vertical lines
+            ctx.strokeStyle = '#E2E6ED';
+            for (let i = 0; i <= 7; i++) {
+                ctx.beginPath();
+                ctx.moveTo(i * dayWidth, 0);
+                ctx.lineTo(i * dayWidth, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Draw hour lines
+            const hourHeight = (canvas.height - headerHeight) / 18;
+            for (let i = 0; i <= 18; i++) {
+                const y = headerHeight + i * hourHeight;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+        }
+
+        function drawWeeklyMemo() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+            const dayHeight = canvas.height / 7;
+            
+            ctx.strokeStyle = '#E2E6ED';
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '14px sans-serif';
+            
+            for (let i = 0; i <= 7; i++) {
+                const y = i * dayHeight;
+                
+                // Line
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+                
+                // Day label
+                if (i < 7) {
+                    ctx.fillText(weekdays[i], 20, y + 30);
+                }
+            }
+        }
+
+        function drawWeeklyBlock() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+            const dayHeight = canvas.height / 7;
+            const timeSlots = ['午前', '午後', '夜'];
+            const slotWidth = (canvas.width - 100) / 3;
+            
+            // Headers
+            ctx.fillStyle = '#F1F3F6';
+            ctx.fillRect(0, 0, canvas.width, 40);
+            
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '12px sans-serif';
+            timeSlots.forEach((slot, i) => {
+                const x = 100 + i * slotWidth + slotWidth / 2;
+                ctx.textAlign = 'center';
+                ctx.fillText(slot, x, 25);
+            });
+            
+            // Grid
+            ctx.strokeStyle = '#E2E6ED';
+            ctx.textAlign = 'left';
+            
+            for (let i = 0; i <= 7; i++) {
+                const y = 40 + i * dayHeight;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+                
+                if (i < 7) {
+                    ctx.fillText(weekdays[i], 20, y + dayHeight / 2);
+                }
+            }
+            
+            // Vertical lines
+            ctx.beginPath();
+            ctx.moveTo(100, 40);
+            ctx.lineTo(100, canvas.height);
+            ctx.stroke();
+            
+            for (let i = 1; i < 3; i++) {
+                const x = 100 + i * slotWidth;
+                ctx.beginPath();
+                ctx.moveTo(x, 40);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+        }
+
+        function drawWeeklyGrid() {
+            const ctx = state.ctx;
+            const canvas = state.canvas;
+            const gridSize = 20;
+            const weekdays = ['月', '火', '水', '木', '金', '土', '日'];
+            const sectionHeight = canvas.height / 7;
+            
+            // Draw grid
+            ctx.strokeStyle = 'rgba(226, 230, 237, 0.3)';
+            ctx.lineWidth = 0.5;
+            
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Draw day dividers
+            ctx.strokeStyle = '#E2E6ED';
+            ctx.lineWidth = 1;
+            ctx.fillStyle = '#0F172A';
+            ctx.font = '14px sans-serif';
+            
+            for (let i = 0; i <= 7; i++) {
+                const y = i * sectionHeight;
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+                
+                if (i < 7) {
+                    ctx.fillStyle = '#F1F3F6';
+                    ctx.fillRect(0, y, canvas.width, 40);
+                    ctx.fillStyle = '#0F172A';
+                    ctx.fillText(weekdays[i], 20, y + 25);
+                }
+            }
+        }
+
+        // Tool Selection
+        function selectTool(tool) {
+            state.tool = tool;
+            document.querySelectorAll('[data-tool]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-tool="${tool}"]`).classList.add('active');
+            
+            // Show/hide color groups
+            document.getElementById('penColors').style.display = tool === 'pen' ? 'flex' : 'none';
+            document.getElementById('highlighterColors').style.display = tool === 'highlighter' ? 'flex' : 'none';
+            
+            // Reset to first color
+            state.color = tool === 'pen' ? 'black' : 'yellow';
+            updateColorButtons();
+        }
+
+        function selectColor(color) {
+            state.color = color;
+            updateColorButtons();
+        }
+
+        function updateColorButtons() {
+            const container = state.tool === 'pen' ? 'penColors' : 'highlighterColors';
+            document.querySelectorAll(`#${container} .color-btn`).forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`#${container} .color-${state.color}`).classList.add('active');
+        }
+
+        function selectWidth(width) {
+            state.width = width;
+            document.querySelectorAll('[data-width]').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-width="${width}"]`).classList.add('active');
+        }
+
+        // Undo/Redo
+        function undo() {
+            if (state.strokes.length > 0) {
+                state.redoStack.push(state.strokes.pop());
+                renderTemplate();
+                redrawStrokes();
+                saveState();
+            }
+        }
+
+        function redo() {
+            if (state.redoStack.length > 0) {
+                state.strokes.push(state.redoStack.pop());
+                renderTemplate();
+                redrawStrokes();
+                saveState();
+            }
+        }
+
+        // Navigation
+        function prevWeek() {
+            state.weekOffset--;
+            state.strokes = [];
+            state.redoStack = [];
+            loadWeekData();
+            renderTemplate();
+            updateDateRange();
+        }
+
+        function nextWeek() {
+            state.weekOffset++;
+            state.strokes = [];
+            state.redoStack = [];
+            loadWeekData();
+            renderTemplate();
+            updateDateRange();
+        }
+
+        function goToToday() {
+            state.weekOffset = 0;
+            state.strokes = [];
+            state.redoStack = [];
+            loadWeekData();
+            renderTemplate();
+            updateDateRange();
+        }
+
+        function updateDateRange() {
+            const today = new Date();
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay() + 1 + state.weekOffset * 7);
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            
+            const format = (d) => `${d.getMonth() + 1}月${d.getDate()}日`;
+            document.getElementById('dateRange').textContent = 
+                `${weekStart.getFullYear()}年${format(weekStart)} - ${format(weekEnd)}`;
+        }
+
+        // Settings
+        function openSettings() {
+            document.getElementById('settingsModal').classList.add('show');
+        }
+
+        function closeSettings() {
+            document.getElementById('settingsModal').classList.remove('show');
+        }
+
+        function populateTemplates() {
+            const list = document.getElementById('templateList');
+            list.innerHTML = TEMPLATES.map(t => `
+                <div class="template-card ${t.id === state.template ? 'selected' : ''}" onclick="selectTemplate('${t.id}')">
+                    <div class="template-name">${t.name}</div>
+                    <div class="template-desc">${t.desc}</div>
+                </div>
+            `).join('');
+        }
+
+        function selectTemplate(templateId) {
+            state.template = templateId;
+            renderTemplate();
+            redrawStrokes();
+            saveState();
+            populateTemplates();
+        }
+
+        // Storage
+        function saveState() {
+            const weekKey = `week_${state.weekOffset}`;
+            localStorage.setItem(weekKey, JSON.stringify({
+                strokes: state.strokes,
+                template: state.template
+            }));
+            localStorage.setItem('currentTemplate', state.template);
+        }
+
+        function loadState() {
+            const savedTemplate = localStorage.getItem('currentTemplate');
+            if (savedTemplate) {
+                state.template = savedTemplate;
+            }
+            loadWeekData();
+        }
+
+        function loadWeekData() {
+            const weekKey = `week_${state.weekOffset}`;
+            const data = localStorage.getItem(weekKey);
+            if (data) {
+                const parsed = JSON.parse(data);
+                state.strokes = parsed.strokes || [];
+                state.template = parsed.template || state.template;
+            }
+        }
+    </script>
+</body>
+</html>
